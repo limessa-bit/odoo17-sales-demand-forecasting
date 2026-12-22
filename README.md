@@ -38,12 +38,14 @@ The planned seed dataset includes two customers, one supplier, and six months of
 
 ### Phase 1 — Business Process Modeling (BPMN 2.0)
 
-Create two interconnected BPMN 2.0 processes:
+The initial BPMN 2.0 collaboration is saved in `bpmn/integrated_sales_forecasting.bpmn`. It contains two interconnected pools:
 
-- Main operational process: customer order, sales order, stock check, delivery or replenishment need.
-- Supporting decision process: sales and stock data retrieval, demand forecasting, accuracy evaluation, and recommendation.
+- **Main operational process:** customer order, sales quotation, order confirmation, stock check, delivery or request for forecasting advice.
+- **Supporting decision process:** sales and stock data retrieval, monthly aggregation, MA/WMA/ES forecasting, MAE/MAPE evaluation, model selection, stock comparison, and replenishment recommendation.
 
-Show data exchanges between both processes and at least one decision gateway.
+The pools exchange a forecast request and a forecast/replenishment response through BPMN message flows. The operational process includes an exclusive gateway for stock sufficiency.
+
+Open the BPMN file with a BPMN 2.0 modeler such as Camunda Modeler or a compatible BPMN viewer to inspect the diagram. The XML includes BPMN diagram interchange coordinates.
 
 ### Phase 2 — Odoo Configuration & Seed Data
 
@@ -57,29 +59,26 @@ Develop the custom Odoo add-on with a manifest, initialization files, Python mod
 
 Install the module, run forecasts from the Odoo interface, compare forecasts with historical actuals, and validate forecasting and inventory KPIs.
 
-## Proposed repository structure
+## Repository structure
 
 ```text
 odoo17-sales-demand-forecasting/
 ├── README.md
 ├── bpmn/
-│   ├── operational_process.bpmn
-│   └── forecasting_process.bpmn
-├── sales_demand_forecast/
-│   ├── __init__.py
-│   ├── __manifest__.py
-│   ├── models/
-│   ├── security/
-│   └── views/
-└── docs/
-    └── phase-1-process-design.md
+│   └── integrated_sales_forecasting.bpmn
+├── docs/
+│   └── phase-1-process-design.md
+└── sales_demand_forecast/       # custom add-on to be developed
+    ├── __init__.py
+    ├── __manifest__.py
+    ├── models/
+    ├── security/
+    └── views/
 ```
-
-The BPMN and module files will be added as they are developed.
 
 ## Required final deliverables
 
-1. **GitHub repository:** complete custom module source code, BPMN 2.0 diagram file(s), and concise setup README.
+1. **GitHub repository:** complete custom module source code, BPMN 2.0 diagram file, and concise setup README.
 2. **Video demonstration (5–10 minutes):** BPMN walkthrough, Odoo configuration, custom code walkthrough, live execution in Odoo 17, and validation results.
 
 The assignment specifies that a separate PDF report or screenshot submission is not required.
@@ -89,7 +88,8 @@ The assignment specifies that a separate PDF report or screenshot submission is 
 - [x] Project topic selected.
 - [x] Initial business scenario and product examples proposed.
 - [x] Initial two-process workflow outlined.
-- [ ] Finalize BPMN 2.0 diagrams.
+- [x] Initial integrated BPMN 2.0 collaboration created.
+- [ ] Validate/refine BPMN with the selected modeling tool and finalize process assumptions.
 - [ ] Install and configure Odoo 17.
 - [ ] Prepare seed data.
 - [ ] Develop and integrate the custom module.
