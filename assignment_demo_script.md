@@ -34,21 +34,21 @@ forecast = 0.20 × oldest month + 0.30 × middle month + 0.50 × latest month
 
 Open the local Odoo `test` database on port 8070. Navigate to Sales and show the confirmed sample orders for the six completed months. Avoid showing login credentials or unrelated customer details.
 
-“The sample data contains two demo customers, three products, and six confirmed monthly orders. Each order has a line for each product, so the forecast uses 18 product lines. Draft quotations are not included.”
+“The sample data contains two demo customers, three beverage products, and six confirmed monthly orders. Each order has a line for each product, so the forecast uses 18 product lines. Draft quotations are not included.”
 
 ## 4:00–5:40 — Live forecast
 
 Navigate to **Sales → Reporting → Demand Forecast**. Point out the six-month history range, next forecast month, latest-three-month quantities, forecast quantity, WAPE, and backtest period count.
 
-Use Aluminium Housing to verify the formula:
+Use Orange Juice 1L to verify the formula:
 
 ```text
-June–November demand: 10, 12, 14, 16, 18, 20
+Six completed months of orange juice demand: 10, 12, 14, 16, 18, 20
 Forecast: 0.20 × 16 + 0.30 × 18 + 0.50 × 20 = 18.6 units
 Backtest WAPE: 18.9%
 ```
 
-Show the other results briefly: Drive Belt forecasts 10.3 units with 21.3% WAPE; Mounting Kit forecasts 10.7 units with 15.5% WAPE. Refresh the wizard and explain that new confirmed orders are picked up after refresh.
+Show the other results briefly: Apple Juice 1L forecasts 10.3 units with 21.3% WAPE; Lemon Juice 1L forecasts 10.7 units with 15.5% WAPE. Refresh the wizard and explain that new confirmed orders are picked up after refresh.
 
 ## 5:40–6:30 — Access and validation
 
