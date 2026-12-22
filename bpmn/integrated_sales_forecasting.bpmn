@@ -1,192 +1,248 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
-                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
-                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
-                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
-                  id="Definitions_SalesForecasting"
-                  targetNamespace="https://github.com/limessa-bit/odoo17-sales-demand-forecasting/bpmn">
-
-  <bpmn:message id="Message_ForecastRequest" name="Forecast and replenishment advice request"/>
-  <bpmn:message id="Message_ForecastResponse" name="Demand forecast and stock recommendation"/>
-
-  <bpmn:collaboration id="Collaboration_SalesForecasting" name="Integrated Sales and Demand Forecasting">
-    <bpmn:participant id="Participant_Operations" name="Main Process: Sales and Inventory Operations" processRef="Process_Operations"/>
-    <bpmn:participant id="Participant_Forecasting" name="Supporting Process: Demand Forecasting" processRef="Process_Forecasting"/>
-    <bpmn:messageFlow id="MessageFlow_Request" name="Product, requested quantity and planning context" sourceRef="Event_RequestForecast" targetRef="Event_ForecastRequestReceived" messageRef="Message_ForecastRequest"/>
-    <bpmn:messageFlow id="MessageFlow_Response" name="Forecast, method, error metrics and replenishment recommendation" sourceRef="Event_SendForecastResponse" targetRef="Event_ForecastResponseReceived" messageRef="Message_ForecastResponse"/>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_1" targetNamespace="http://justflow.it/bpmn" exporter="Just Flow It" exporterVersion="1.0">
+  <bpmn:message id="Message_Event_RequestForecast" />
+  <bpmn:message id="Message_Event_ForecastResponseReceived" />
+  <bpmn:message id="Message_Event_ForecastRequestReceived" />
+  <bpmn:message id="Message_Event_SendForecastResponse" />
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_Operations" name="Main Process: Sales and Inventory Operations" processRef="Process_Participant_Operations" />
+    <bpmn:participant id="Participant_Forecasting" name="Supporting Process: Demand Forecasting" processRef="Process_Participant_Forecasting" />
+    <bpmn:messageFlow id="MessageFlow_Request" sourceRef="Event_RequestForecast" targetRef="Event_ForecastRequestReceived" name="Product, requested quantity and planning context" />
+    <bpmn:messageFlow id="MessageFlow_Response" sourceRef="Event_SendForecastResponse" targetRef="Event_ForecastResponseReceived" name="Forecast, method, error metrics and replenishment recommendation" />
   </bpmn:collaboration>
-
-  <bpmn:process id="Process_Operations" name="Sales and Inventory Operations" isExecutable="false">
-    <bpmn:startEvent id="Event_CustomerOrder" name="Customer order received"/>
-    <bpmn:task id="Task_CreateQuotation" name="Create quotation in Odoo Sales"/>
-    <bpmn:task id="Task_ConfirmOrder" name="Confirm sales order"/>
-    <bpmn:task id="Task_CheckStock" name="Check available stock in Odoo Inventory"/>
-    <bpmn:exclusiveGateway id="Gateway_StockSufficient" name="Is available stock sufficient?"/>
-    <bpmn:task id="Task_ReserveDeliver" name="Reserve, prepare and deliver products"/>
-    <bpmn:endEvent id="Event_OrderDelivered" name="Order delivered and transaction recorded"/>
+  <bpmn:process id="Process_Participant_Operations" isExecutable="false">
+    <bpmn:startEvent id="Event_CustomerOrder" name="Customer order received" />
+    <bpmn:task id="Task_CreateQuotation" name="Create quotation in Odoo Sales" />
+    <bpmn:task id="Task_ConfirmOrder" name="Confirm sales order" />
+    <bpmn:task id="Task_CheckStock" name="Check available stock in Odoo Inventory" />
+    <bpmn:exclusiveGateway id="Gateway_StockSufficient" name="Is available stock sufficient?" />
+    <bpmn:task id="Task_ReserveDeliver" name="Reserve, prepare and deliver products" />
+    <bpmn:endEvent id="Event_OrderDelivered" name="Order delivered and transaction recorded" />
     <bpmn:intermediateThrowEvent id="Event_RequestForecast" name="Request forecast and replenishment advice">
-      <bpmn:messageEventDefinition id="MessageEventDefinition_Request" messageRef="Message_ForecastRequest"/>
+      <bpmn:messageEventDefinition messageRef="Message_Event_RequestForecast" />
     </bpmn:intermediateThrowEvent>
     <bpmn:intermediateCatchEvent id="Event_ForecastResponseReceived" name="Receive forecast and stock recommendation">
-      <bpmn:messageEventDefinition id="MessageEventDefinition_Response" messageRef="Message_ForecastResponse"/>
+      <bpmn:messageEventDefinition messageRef="Message_Event_ForecastResponseReceived" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:task id="Task_ReviewRecommendation" name="Review recommendation and plan replenishment"/>
-    <bpmn:task id="Task_CompleteAfterReplenishment" name="Complete order when stock is available"/>
-    <bpmn:endEvent id="Event_OrderCompletedAfterReplenishment" name="Order completed"/>
-
-    <bpmn:sequenceFlow id="Flow_O1" sourceRef="Event_CustomerOrder" targetRef="Task_CreateQuotation"/>
-    <bpmn:sequenceFlow id="Flow_O2" sourceRef="Task_CreateQuotation" targetRef="Task_ConfirmOrder"/>
-    <bpmn:sequenceFlow id="Flow_O3" sourceRef="Task_ConfirmOrder" targetRef="Task_CheckStock"/>
-    <bpmn:sequenceFlow id="Flow_O4" sourceRef="Task_CheckStock" targetRef="Gateway_StockSufficient"/>
-    <bpmn:sequenceFlow id="Flow_O5_Yes" name="Yes" sourceRef="Gateway_StockSufficient" targetRef="Task_ReserveDeliver"/>
-    <bpmn:sequenceFlow id="Flow_O6" sourceRef="Task_ReserveDeliver" targetRef="Event_OrderDelivered"/>
-    <bpmn:sequenceFlow id="Flow_O5_No" name="No" sourceRef="Gateway_StockSufficient" targetRef="Event_RequestForecast"/>
-    <bpmn:sequenceFlow id="Flow_O7" sourceRef="Event_RequestForecast" targetRef="Event_ForecastResponseReceived"/>
-    <bpmn:sequenceFlow id="Flow_O8" sourceRef="Event_ForecastResponseReceived" targetRef="Task_ReviewRecommendation"/>
-    <bpmn:sequenceFlow id="Flow_O9" sourceRef="Task_ReviewRecommendation" targetRef="Task_CompleteAfterReplenishment"/>
-    <bpmn:sequenceFlow id="Flow_O10" sourceRef="Task_CompleteAfterReplenishment" targetRef="Event_OrderCompletedAfterReplenishment"/>
+    <bpmn:task id="Task_ReviewRecommendation" name="Review recommendation and plan replenishment" />
+    <bpmn:task id="Task_CompleteAfterReplenishment" name="Complete order when stock is available" />
+    <bpmn:endEvent id="Event_OrderCompletedAfterReplenishment" name="Order completed" />
+    <bpmn:sequenceFlow id="Flow_O1" sourceRef="Event_CustomerOrder" targetRef="Task_CreateQuotation" />
+    <bpmn:sequenceFlow id="Flow_O2" sourceRef="Task_CreateQuotation" targetRef="Task_ConfirmOrder" />
+    <bpmn:sequenceFlow id="Flow_O3" sourceRef="Task_ConfirmOrder" targetRef="Task_CheckStock" />
+    <bpmn:sequenceFlow id="Flow_O4" sourceRef="Task_CheckStock" targetRef="Gateway_StockSufficient" />
+    <bpmn:sequenceFlow id="Flow_O5_Yes" sourceRef="Gateway_StockSufficient" targetRef="Task_ReserveDeliver" name="Yes" />
+    <bpmn:sequenceFlow id="Flow_O6" sourceRef="Task_ReserveDeliver" targetRef="Event_OrderDelivered" />
+    <bpmn:sequenceFlow id="Flow_O5_No" sourceRef="Gateway_StockSufficient" targetRef="Event_RequestForecast" name="No" />
+    <bpmn:sequenceFlow id="Flow_O7" sourceRef="Event_RequestForecast" targetRef="Event_ForecastResponseReceived" />
+    <bpmn:sequenceFlow id="Flow_O8" sourceRef="Event_ForecastResponseReceived" targetRef="Task_ReviewRecommendation" />
+    <bpmn:sequenceFlow id="Flow_O9" sourceRef="Task_ReviewRecommendation" targetRef="Task_CompleteAfterReplenishment" />
+    <bpmn:sequenceFlow id="Flow_O10" sourceRef="Task_CompleteAfterReplenishment" targetRef="Event_OrderCompletedAfterReplenishment" />
   </bpmn:process>
-
-  <bpmn:process id="Process_Forecasting" name="Demand Forecasting and Decision Support" isExecutable="false">
+  <bpmn:process id="Process_Participant_Forecasting" isExecutable="false">
     <bpmn:startEvent id="Event_ForecastRequestReceived" name="Forecast request received">
-      <bpmn:messageEventDefinition id="MessageEventDefinition_RequestStart" messageRef="Message_ForecastRequest"/>
+      <bpmn:messageEventDefinition messageRef="Message_Event_ForecastRequestReceived" />
     </bpmn:startEvent>
-    <bpmn:task id="Task_ReadSalesHistory" name="Retrieve historical sales from Odoo Sales"/>
-    <bpmn:task id="Task_ReadStock" name="Retrieve current stock from Odoo Inventory"/>
-    <bpmn:task id="Task_AggregateData" name="Aggregate sales quantities by product and month"/>
-    <bpmn:task id="Task_RunForecastModels" name="Calculate MA, WMA and ES forecasts"/>
-    <bpmn:task id="Task_EvaluateModels" name="Evaluate models using MAE and MAPE"/>
-    <bpmn:task id="Task_SelectModel" name="Select best-performing forecasting method"/>
-    <bpmn:task id="Task_CompareStock" name="Compare forecast demand with available stock"/>
-    <bpmn:task id="Task_PrepareRecommendation" name="Prepare replenishment recommendation"/>
+    <bpmn:task id="Task_ReadSalesHistory" name="Retrieve historical sales from Odoo Sales" />
+    <bpmn:task id="Task_ReadStock" name="Retrieve current stock from Odoo Inventory" />
+    <bpmn:task id="Task_AggregateData" name="Aggregate sales quantities by product and month" />
+    <bpmn:task id="Task_RunForecastModels" name="Calculate MA, WMA and ES forecasts" />
+    <bpmn:task id="Task_EvaluateModels" name="Evaluate models using MAE and MAPE" />
+    <bpmn:task id="Task_SelectModel" name="Select best-performing forecasting method" />
+    <bpmn:task id="Task_CompareStock" name="Compare forecast demand with available stock" />
+    <bpmn:task id="Task_PrepareRecommendation" name="Prepare replenishment recommendation" />
     <bpmn:intermediateThrowEvent id="Event_SendForecastResponse" name="Return forecast and recommendation">
-      <bpmn:messageEventDefinition id="MessageEventDefinition_ResponseThrow" messageRef="Message_ForecastResponse"/>
+      <bpmn:messageEventDefinition messageRef="Message_Event_SendForecastResponse" />
     </bpmn:intermediateThrowEvent>
-    <bpmn:endEvent id="Event_ForecastComplete" name="Decision support response sent"/>
-
-    <bpmn:sequenceFlow id="Flow_F1" sourceRef="Event_ForecastRequestReceived" targetRef="Task_ReadSalesHistory"/>
-    <bpmn:sequenceFlow id="Flow_F2" sourceRef="Task_ReadSalesHistory" targetRef="Task_ReadStock"/>
-    <bpmn:sequenceFlow id="Flow_F3" sourceRef="Task_ReadStock" targetRef="Task_AggregateData"/>
-    <bpmn:sequenceFlow id="Flow_F4" sourceRef="Task_AggregateData" targetRef="Task_RunForecastModels"/>
-    <bpmn:sequenceFlow id="Flow_F5" sourceRef="Task_RunForecastModels" targetRef="Task_EvaluateModels"/>
-    <bpmn:sequenceFlow id="Flow_F6" sourceRef="Task_EvaluateModels" targetRef="Task_SelectModel"/>
-    <bpmn:sequenceFlow id="Flow_F7" sourceRef="Task_SelectModel" targetRef="Task_CompareStock"/>
-    <bpmn:sequenceFlow id="Flow_F8" sourceRef="Task_CompareStock" targetRef="Task_PrepareRecommendation"/>
-    <bpmn:sequenceFlow id="Flow_F9" sourceRef="Task_PrepareRecommendation" targetRef="Event_SendForecastResponse"/>
-    <bpmn:sequenceFlow id="Flow_F10" sourceRef="Event_SendForecastResponse" targetRef="Event_ForecastComplete"/>
+    <bpmn:endEvent id="Event_ForecastComplete" name="Decision support response sent" />
+    <bpmn:sequenceFlow id="Flow_F1" sourceRef="Event_ForecastRequestReceived" targetRef="Task_ReadSalesHistory" />
+    <bpmn:sequenceFlow id="Flow_F2" sourceRef="Task_ReadSalesHistory" targetRef="Task_ReadStock" />
+    <bpmn:sequenceFlow id="Flow_F3" sourceRef="Task_ReadStock" targetRef="Task_AggregateData" />
+    <bpmn:sequenceFlow id="Flow_F4" sourceRef="Task_AggregateData" targetRef="Task_RunForecastModels" />
+    <bpmn:sequenceFlow id="Flow_F5" sourceRef="Task_RunForecastModels" targetRef="Task_EvaluateModels" />
+    <bpmn:sequenceFlow id="Flow_F6" sourceRef="Task_EvaluateModels" targetRef="Task_SelectModel" />
+    <bpmn:sequenceFlow id="Flow_F7" sourceRef="Task_SelectModel" targetRef="Task_CompareStock" />
+    <bpmn:sequenceFlow id="Flow_F8" sourceRef="Task_CompareStock" targetRef="Task_PrepareRecommendation" />
+    <bpmn:sequenceFlow id="Flow_F9" sourceRef="Task_PrepareRecommendation" targetRef="Event_SendForecastResponse" />
+    <bpmn:sequenceFlow id="Flow_F10" sourceRef="Event_SendForecastResponse" targetRef="Event_ForecastComplete" />
   </bpmn:process>
-
-  <bpmndi:BPMNDiagram id="BPMNDiagram_SalesForecasting">
-    <bpmndi:BPMNPlane id="BPMNPlane_SalesForecasting" bpmnElement="Collaboration_SalesForecasting">
-
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
       <bpmndi:BPMNShape id="Shape_Participant_Operations" bpmnElement="Participant_Operations" isHorizontal="true">
-        <dc:Bounds x="80" y="80" width="1900" height="300"/>
+        <dc:Bounds x="80" y="80" width="1900" height="300" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Participant_Forecasting" bpmnElement="Participant_Forecasting" isHorizontal="true">
-        <dc:Bounds x="80" y="480" width="1900" height="320"/>
+        <dc:Bounds x="80" y="480" width="1900" height="320" />
       </bpmndi:BPMNShape>
-
       <bpmndi:BPMNShape id="Shape_Event_CustomerOrder" bpmnElement="Event_CustomerOrder">
-        <dc:Bounds x="160" y="205" width="36" height="36"/>
+        <dc:Bounds x="160" y="205" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_CreateQuotation" bpmnElement="Task_CreateQuotation">
-        <dc:Bounds x="250" y="183" width="150" height="80"/>
+        <dc:Bounds x="250" y="183" width="150" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_ConfirmOrder" bpmnElement="Task_ConfirmOrder">
-        <dc:Bounds x="450" y="183" width="140" height="80"/>
+        <dc:Bounds x="450" y="183" width="140" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_CheckStock" bpmnElement="Task_CheckStock">
-        <dc:Bounds x="640" y="183" width="160" height="80"/>
+        <dc:Bounds x="640" y="183" width="160" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_Gateway_StockSufficient" bpmnElement="Gateway_StockSufficient" isMarkerVisible="true">
-        <dc:Bounds x="850" y="198" width="50" height="50"/>
+      <bpmndi:BPMNShape id="Shape_Gateway_StockSufficient" bpmnElement="Gateway_StockSufficient">
+        <dc:Bounds x="850" y="198" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_ReserveDeliver" bpmnElement="Task_ReserveDeliver">
-        <dc:Bounds x="1010" y="125" width="170" height="80"/>
+        <dc:Bounds x="1010" y="125" width="170" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Event_OrderDelivered" bpmnElement="Event_OrderDelivered">
-        <dc:Bounds x="1240" y="147" width="36" height="36"/>
+        <dc:Bounds x="1240" y="147" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Event_RequestForecast" bpmnElement="Event_RequestForecast">
-        <dc:Bounds x="1010" y="270" width="36" height="36"/>
+        <dc:Bounds x="1010" y="270" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Event_ForecastResponseReceived" bpmnElement="Event_ForecastResponseReceived">
-        <dc:Bounds x="1240" y="270" width="36" height="36"/>
+        <dc:Bounds x="1240" y="270" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_ReviewRecommendation" bpmnElement="Task_ReviewRecommendation">
-        <dc:Bounds x="1320" y="248" width="170" height="80"/>
+        <dc:Bounds x="1320" y="248" width="170" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_CompleteAfterReplenishment" bpmnElement="Task_CompleteAfterReplenishment">
-        <dc:Bounds x="1540" y="248" width="190" height="80"/>
+        <dc:Bounds x="1540" y="248" width="190" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Event_OrderCompletedAfterReplenishment" bpmnElement="Event_OrderCompletedAfterReplenishment">
-        <dc:Bounds x="1790" y="270" width="36" height="36"/>
+        <dc:Bounds x="1790" y="270" width="36" height="36" />
       </bpmndi:BPMNShape>
-
       <bpmndi:BPMNShape id="Shape_Event_ForecastRequestReceived" bpmnElement="Event_ForecastRequestReceived">
-        <dc:Bounds x="160" y="625" width="36" height="36"/>
+        <dc:Bounds x="160" y="625" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_ReadSalesHistory" bpmnElement="Task_ReadSalesHistory">
-        <dc:Bounds x="235" y="603" width="155" height="80"/>
+        <dc:Bounds x="235" y="603" width="155" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_ReadStock" bpmnElement="Task_ReadStock">
-        <dc:Bounds x="420" y="603" width="155" height="80"/>
+        <dc:Bounds x="420" y="603" width="155" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_AggregateData" bpmnElement="Task_AggregateData">
-        <dc:Bounds x="605" y="603" width="160" height="80"/>
+        <dc:Bounds x="605" y="603" width="160" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_RunForecastModels" bpmnElement="Task_RunForecastModels">
-        <dc:Bounds x="795" y="603" width="155" height="80"/>
+        <dc:Bounds x="795" y="603" width="155" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_EvaluateModels" bpmnElement="Task_EvaluateModels">
-        <dc:Bounds x="980" y="603" width="155" height="80"/>
+        <dc:Bounds x="980" y="603" width="155" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_SelectModel" bpmnElement="Task_SelectModel">
-        <dc:Bounds x="1165" y="603" width="155" height="80"/>
+        <dc:Bounds x="1165" y="603" width="155" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_CompareStock" bpmnElement="Task_CompareStock">
-        <dc:Bounds x="1350" y="603" width="155" height="80"/>
+        <dc:Bounds x="1350" y="603" width="155" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Task_PrepareRecommendation" bpmnElement="Task_PrepareRecommendation">
-        <dc:Bounds x="1535" y="603" width="155" height="80"/>
+        <dc:Bounds x="1535" y="603" width="155" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Event_SendForecastResponse" bpmnElement="Event_SendForecastResponse">
-        <dc:Bounds x="1730" y="625" width="36" height="36"/>
+        <dc:Bounds x="1730" y="625" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Event_ForecastComplete" bpmnElement="Event_ForecastComplete">
-        <dc:Bounds x="1835" y="625" width="36" height="36"/>
+        <dc:Bounds x="1835" y="625" width="36" height="36" />
       </bpmndi:BPMNShape>
-
-      <bpmndi:BPMNEdge id="Edge_Flow_O1" bpmnElement="Flow_O1"><di:waypoint x="196" y="223"/><di:waypoint x="250" y="223"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O2" bpmnElement="Flow_O2"><di:waypoint x="400" y="223"/><di:waypoint x="450" y="223"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O3" bpmnElement="Flow_O3"><di:waypoint x="590" y="223"/><di:waypoint x="640" y="223"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O4" bpmnElement="Flow_O4"><di:waypoint x="800" y="223"/><di:waypoint x="850" y="223"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O5_Yes" bpmnElement="Flow_O5_Yes"><di:waypoint x="875" y="198"/><di:waypoint x="875" y="165"/><di:waypoint x="1010" y="165"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O6" bpmnElement="Flow_O6"><di:waypoint x="1180" y="165"/><di:waypoint x="1240" y="165"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O5_No" bpmnElement="Flow_O5_No"><di:waypoint x="875" y="248"/><di:waypoint x="875" y="288"/><di:waypoint x="1010" y="288"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O7" bpmnElement="Flow_O7"><di:waypoint x="1046" y="288"/><di:waypoint x="1240" y="288"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O8" bpmnElement="Flow_O8"><di:waypoint x="1276" y="288"/><di:waypoint x="1320" y="288"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O9" bpmnElement="Flow_O9"><di:waypoint x="1490" y="288"/><di:waypoint x="1540" y="288"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_O10" bpmnElement="Flow_O10"><di:waypoint x="1730" y="288"/><di:waypoint x="1790" y="288"/></bpmndi:BPMNEdge>
-
-      <bpmndi:BPMNEdge id="Edge_Flow_F1" bpmnElement="Flow_F1"><di:waypoint x="196" y="643"/><di:waypoint x="235" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F2" bpmnElement="Flow_F2"><di:waypoint x="390" y="643"/><di:waypoint x="420" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F3" bpmnElement="Flow_F3"><di:waypoint x="575" y="643"/><di:waypoint x="605" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F4" bpmnElement="Flow_F4"><di:waypoint x="765" y="643"/><di:waypoint x="795" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F5" bpmnElement="Flow_F5"><di:waypoint x="950" y="643"/><di:waypoint x="980" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F6" bpmnElement="Flow_F6"><di:waypoint x="1135" y="643"/><di:waypoint x="1165" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F7" bpmnElement="Flow_F7"><di:waypoint x="1320" y="643"/><di:waypoint x="1350" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F8" bpmnElement="Flow_F8"><di:waypoint x="1505" y="643"/><di:waypoint x="1535" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F9" bpmnElement="Flow_F9"><di:waypoint x="1690" y="643"/><di:waypoint x="1730" y="643"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_Flow_F10" bpmnElement="Flow_F10"><di:waypoint x="1766" y="643"/><di:waypoint x="1835" y="643"/></bpmndi:BPMNEdge>
-
       <bpmndi:BPMNEdge id="Edge_MessageFlow_Request" bpmnElement="MessageFlow_Request">
-        <di:waypoint x="1028" y="306"/><di:waypoint x="1028" y="430"/><di:waypoint x="178" y="430"/><di:waypoint x="178" y="625"/>
+        <di:waypoint x="1010" y="288" />
+        <di:waypoint x="603" y="288" />
+        <di:waypoint x="603" y="643" />
+        <di:waypoint x="196" y="643" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_MessageFlow_Response" bpmnElement="MessageFlow_Response">
-        <di:waypoint x="1748" y="625"/><di:waypoint x="1748" y="450"/><di:waypoint x="1258" y="450"/><di:waypoint x="1258" y="306"/>
+        <di:waypoint x="1730" y="643" />
+        <di:waypoint x="1503" y="643" />
+        <di:waypoint x="1503" y="288" />
+        <di:waypoint x="1276" y="288" />
       </bpmndi:BPMNEdge>
-
+      <bpmndi:BPMNEdge id="Edge_Flow_O1" bpmnElement="Flow_O1">
+        <di:waypoint x="196" y="223" />
+        <di:waypoint x="250" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O2" bpmnElement="Flow_O2">
+        <di:waypoint x="400" y="223" />
+        <di:waypoint x="450" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O3" bpmnElement="Flow_O3">
+        <di:waypoint x="590" y="223" />
+        <di:waypoint x="640" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O4" bpmnElement="Flow_O4">
+        <di:waypoint x="800" y="223" />
+        <di:waypoint x="850" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O5_Yes" bpmnElement="Flow_O5_Yes">
+        <di:waypoint x="900" y="223" />
+        <di:waypoint x="955" y="223" />
+        <di:waypoint x="955" y="165" />
+        <di:waypoint x="1010" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O6" bpmnElement="Flow_O6">
+        <di:waypoint x="1180" y="165" />
+        <di:waypoint x="1240" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O5_No" bpmnElement="Flow_O5_No">
+        <di:waypoint x="900" y="223" />
+        <di:waypoint x="955" y="223" />
+        <di:waypoint x="955" y="288" />
+        <di:waypoint x="1010" y="288" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O7" bpmnElement="Flow_O7">
+        <di:waypoint x="1046" y="288" />
+        <di:waypoint x="1240" y="288" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O8" bpmnElement="Flow_O8">
+        <di:waypoint x="1276" y="288" />
+        <di:waypoint x="1320" y="288" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O9" bpmnElement="Flow_O9">
+        <di:waypoint x="1490" y="288" />
+        <di:waypoint x="1540" y="288" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_O10" bpmnElement="Flow_O10">
+        <di:waypoint x="1730" y="288" />
+        <di:waypoint x="1790" y="288" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F1" bpmnElement="Flow_F1">
+        <di:waypoint x="196" y="643" />
+        <di:waypoint x="235" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F2" bpmnElement="Flow_F2">
+        <di:waypoint x="390" y="643" />
+        <di:waypoint x="420" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F3" bpmnElement="Flow_F3">
+        <di:waypoint x="575" y="643" />
+        <di:waypoint x="605" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F4" bpmnElement="Flow_F4">
+        <di:waypoint x="765" y="643" />
+        <di:waypoint x="795" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F5" bpmnElement="Flow_F5">
+        <di:waypoint x="950" y="643" />
+        <di:waypoint x="980" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F6" bpmnElement="Flow_F6">
+        <di:waypoint x="1135" y="643" />
+        <di:waypoint x="1165" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F7" bpmnElement="Flow_F7">
+        <di:waypoint x="1320" y="643" />
+        <di:waypoint x="1350" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F8" bpmnElement="Flow_F8">
+        <di:waypoint x="1505" y="643" />
+        <di:waypoint x="1535" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F9" bpmnElement="Flow_F9">
+        <di:waypoint x="1690" y="643" />
+        <di:waypoint x="1730" y="643" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_F10" bpmnElement="Flow_F10">
+        <di:waypoint x="1766" y="643" />
+        <di:waypoint x="1835" y="643" />
+      </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>
