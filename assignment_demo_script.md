@@ -1,6 +1,6 @@
 # Odoo 17 Sales Demand Forecast — Demo Script
 
-Target length: 7–8 minutes. Record the Odoo test database, the BPMN model in the VS Code BPMN.io Editor, and the relevant source files. Keep account and machine details off screen.
+Target length: 7–8 minutes. Record the Odoo assignment database, the BPMN model in Just Flow It or another BPMN 2.0 modeler, and the relevant source files. Keep account and machine details off screen.
 
 ## 0:00–0:40 — Introduction
 
@@ -10,7 +10,7 @@ Show the repository name and the assignment deliverables without exposing creden
 
 ## 0:40–2:00 — BPMN collaboration
 
-Open `sales_demand_forecast.bpmn` in the BPMN.io Editor. Explain the two participants: Sales and fulfillment, and the Forecasting module.
+Open `bpmn/integrated_sales_forecasting.bpmn` in Just Flow It or a BPMN 2.0 modeler. Explain the two participants: Sales and fulfillment, and the Forecasting module.
 
 “The sales process confirms an order and checks stock. Available stock continues to picking, packing, and delivery. If stock is unavailable, the sales process sends a forecast request to the analytics participant. The analytics participant reads six completed months of confirmed sales, calculates a next-month forecast, and backtests it with WAPE. It sends the forecast result back. Positive demand creates replenishment advice; zero demand goes to planner review.”
 
@@ -48,7 +48,7 @@ Forecast: 0.20 × 16 + 0.30 × 18 + 0.50 × 20 = 18.6 units
 Backtest WAPE: 18.9%
 ```
 
-Show the other results briefly: Apple Juice 1L forecasts 10.3 units with 21.3% WAPE; Lemon Juice 1L forecasts 10.7 units with 15.5% WAPE. Refresh the wizard and explain that new confirmed orders are picked up after refresh.
+Show the other results briefly: Apple Juice 1L forecasts 20.8 units with approximately 11.8% WAPE; Lemon Juice 1L forecasts 12.1 units with approximately 14.0% WAPE. Refresh the wizard and explain that new confirmed orders are picked up after refresh.
 
 ## 5:40–6:30 — Access and validation
 
