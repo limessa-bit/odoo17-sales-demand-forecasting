@@ -40,7 +40,7 @@ The planned seed dataset includes two customers, one supplier, and six months of
 
 The initial BPMN 2.0 collaboration is saved in `bpmn/integrated_sales_forecasting.bpmn`. It contains two interconnected pools:
 
-- **Main operational process:** customer order, sales quotation, order confirmation, stock check, delivery or request for forecasting advice.
+- **Main operational process:** customer order, sales quotation, order confirmation, stock check, delivery or request for forecasting advice; when stock is insufficient, it includes replenishment execution/receipt and a stock update/recheck before completing the order.
 - **Supporting decision process:** sales and stock data retrieval, monthly aggregation, MA/WMA/ES forecasting, MAE/MAPE evaluation, model selection, stock comparison, and replenishment recommendation.
 
 The pools exchange a forecast request and a forecast/replenishment response through BPMN message flows. The operational process includes an exclusive gateway for stock sufficiency.
@@ -89,7 +89,7 @@ The assignment specifies that a separate PDF report or screenshot submission is 
 - [x] Initial business scenario and product examples proposed.
 - [x] Initial two-process workflow outlined.
 - [x] Initial integrated BPMN 2.0 collaboration created.
-- [ ] Validate/refine BPMN with the selected modeling tool and finalize process assumptions.
+- [x] Refine the BPMN in Just Flow It with replenishment execution and stock recheck tasks.\n- [ ] Final review of BPMN semantics, labels and process assumptions.
 - [ ] Install and configure Odoo 17.
 - [ ] Prepare seed data.
 - [ ] Develop and integrate the custom module.
