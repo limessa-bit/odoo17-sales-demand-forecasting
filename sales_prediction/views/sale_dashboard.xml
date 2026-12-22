@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sales_prediction_wizard_form" model="ir.ui.view">
+        <field name="name">sales.prediction.wizard.form</field>
+        <field name="model">sales.prediction.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Sales Demand Forecast">
+                <header>
+                    <button name="action_refresh" type="object" string="Refresh Forecast" icon="fa-refresh" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Product demand forecast</h1>
+                        <div class="text-muted">Confirmed sales quantities in the product's default unit of measure.</div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="history_period"/>
+                        </group>
+                        <group>
+                            <field name="forecast_period"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" nolabel="1">
+                        <tree create="false" edit="false" delete="false" default_order="product_id">
+                            <field name="product_id"/>
+                            <field name="uom_id"/>
+                            <field name="two_months_ago_qty"/>
+                            <field name="previous_month_qty"/>
+                            <field name="last_month_qty"/>
+                            <field name="forecast_qty" decoration-bf="1"/>
+                            <field name="backtest_wape" optional="show"/>
+                            <field name="backtest_periods" optional="hide"/>
+                        </tree>
+                    </field>
+                    <div class="text-muted mt16">
+                        WAPE is computed from one-month-ahead forecasts over available history. A lower value indicates a closer fit.
+                    </div>
+                </sheet>
+                <footer>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sales_forecast_wizard" model="ir.actions.act_window">
+        <field name="name">Sales Demand Forecast</field>
+        <field name="res_model">sales.prediction.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_sales_forecast"
+              name="Demand Forecast"
+              parent="sale.menu_sale_report"
+              action="action_sales_forecast_wizard"
+              groups="sales_team.group_sale_salesman"
+              sequence="100"/>
+</odoo>
