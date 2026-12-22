@@ -1,65 +1,73 @@
-# Odoo 17 Sales Demand Forecast — Demo Script
+# Odoo 17 Sales and Demand Forecasting — Demo Script
 
-Target length: 7–8 minutes. Record the Odoo assignment database, the BPMN model in Just Flow It or another BPMN 2.0 modeler, and the relevant source files. Keep account and machine details off screen.
+Target length: 7–8 minutes. Record the Odoo 17 interface, one BPMN 2.0 modeler, and the source files. Use the dedicated assignment database. Keep account details and unrelated customer information off screen.
 
-## 0:00–0:40 — Introduction
+## 0:00–0:35 — Introduction
 
-“This project adds a sales demand forecasting workflow to Odoo 17 Community. I’ll show the BPMN process, the forecast addon, and a live forecast produced from confirmed sample orders.”
+“This mini-project integrates Odoo Sales and Inventory with a custom demand-forecasting add-on. I’ll show the connected BPMN processes, the Python implementation, and a live forecast validated against six months of synthetic orders.”
 
-Show the repository name and the assignment deliverables without exposing credentials.
+Show the repository `limessa-bit/odoo17-sales-demand-forecasting` and the three assignment deliverables in the README.
 
-## 0:40–2:00 — BPMN collaboration
+## 0:35–1:45 — BPMN collaboration
 
-Open `bpmn/integrated_sales_forecasting.bpmn` in Just Flow It or a BPMN 2.0 modeler. Explain the two participants: Sales and fulfillment, and the Forecasting module.
+Open `bpmn/integrated_sales_forecasting.bpmn`. Show the two participant pools:
 
-“The sales process confirms an order and checks stock. Available stock continues to picking, packing, and delivery. If stock is unavailable, the sales process sends a forecast request to the analytics participant. The analytics participant reads six completed months of confirmed sales, calculates a next-month forecast, and backtests it with WAPE. It sends the forecast result back. Positive demand creates replenishment advice; zero demand goes to planner review.”
+- **Main Process: Sales and Inventory Operations**
+- **Supporting Process: Demand Forecasting**
 
-Point out the stock gateway, the forecast-positive gateway, the two message exchanges, and the Odoo sales history data store.
+“The operational process confirms the sales order and checks available stock. The exclusive gateway splits the flow: sufficient stock goes to delivery; a shortage sends a forecast request to the supporting process. That process reads confirmed Sales history and Inventory stock, calculates and backtests three models, then returns the forecast, metrics, and replenishment gap. The operational process reviews the recommendation before arranging any replenishment.”
 
-## 2:00–3:00 — Addon structure and method
+Point to the stock decision gateway and the two message flows. Name the request data (product, requested quantity, planning context) and response data (forecast month, selected method, MAE, MAPE, projected stock, replenishment gap).
 
-Show `sales_prediction/__manifest__.py`, then `sales_prediction/models/prediction.py` and the Sales Reporting menu/action XML.
+## 1:45–2:35 — Odoo configuration and sample data
 
-“The wizard reads confirmed and completed sales order lines for one company. It excludes the current incomplete month, converts quantities to the product’s default unit, and uses the latest three complete months for the forecast. The weights are 20 percent, 30 percent, and 50 percent from oldest to newest.”
+Show that Odoo 17 Community has the Sales and Inventory applications installed. Show the sample order list filtered to the six `MTIE-DEMAND-FORECAST` references and the three demo products.
 
-Show the formula:
+“The seed data has two synthetic customers, three stockable beverage products, and six monthly confirmed, delivered orders. Because each order has all three products, the backtest has three one-month-ahead periods per product. The starter data is fictional.”
 
-```text
-forecast = 0.20 × oldest month + 0.30 × middle month + 0.50 × latest month
-```
+## 2:35–4:00 — Add-on code
 
-“WAPE is calculated from rolling one-month-ahead backtests over the available six-month history. A lower WAPE means a closer fit on those historical forecasts, but it is not a guarantee of future accuracy.”
+Open `sales_prediction/__manifest__.py`. Point out the `sale` and `stock` dependencies. Open `sales_prediction/models/prediction.py` and show the six-month aggregation, unit conversion, MA, WMA, SES, and `_backtest_metrics` logic.
 
-## 3:00–4:00 — Odoo setup and sample history
+“MA averages the latest three complete months. WMA weights the oldest, middle, and latest values 20, 30, and 50 percent. SES uses alpha 0.50. The methods are scored on the same rolling one-month-ahead targets with MAE and MAPE. MAPE ignores zero actuals and shows N/A when every backtest actual is zero.”
 
-Open the local Odoo `test` database on port 8070. Navigate to Sales and show the confirmed sample orders for the six completed months. Avoid showing login credentials or unrelated customer details.
+Show the stock reads for `free_qty` and `virtual_available`. Explain that the selected forecast is compared with projected stock; the add-on displays a replenishment quantity for planner review and does not create an order.
 
-“The sample data contains two demo customers, three beverage products, and six confirmed monthly orders. Each order has a line for each product, so the forecast uses 18 product lines. Draft quotations are not included.”
+Open `sales_prediction/views/sale_dashboard.xml` and point out the **Sales → Reporting → Demand Forecast** action and the Forecast and stock, Model comparison, and Six-month history tabs.
 
-## 4:00–5:40 — Live forecast
+## 4:00–5:00 — Numeric validation
 
-Navigate to **Sales → Reporting → Demand Forecast**. Point out the six-month history range, next forecast month, latest-three-month quantities, forecast quantity, WAPE, and backtest period count.
-
-Use Orange Juice 1L to verify the formula:
+Use Orange Juice 1L as the check. Show the six chronological sales quantities: `10, 12, 14, 16, 18, 20`.
 
 ```text
-Six completed months of orange juice demand: 10, 12, 14, 16, 18, 20
-Forecast: 0.20 × 16 + 0.30 × 18 + 0.50 × 20 = 18.6 units
-Backtest WAPE: 18.9%
+WMA forecast = 0.20 × 16 + 0.30 × 18 + 0.50 × 20 = 18.60 units
+WMA MAE      = (3.40 + 3.40 + 3.40) / 3 = 3.40 units
+WMA MAPE     = mean(3.40/16, 3.40/18, 3.40/20) × 100 = 19.0%
+Closing projected stock = 10 units
+Recommended replenishment = max(0, 18.60 − 10) = 8.60 units
 ```
 
-Show the other results briefly: Apple Juice 1L forecasts 20.8 units with approximately 11.8% WAPE; Lemon Juice 1L forecasts 12.1 units with approximately 14.0% WAPE. Refresh the wizard and explain that new confirmed orders are picked up after refresh.
+Explain that model accuracy describes the available backtest history and is not a guarantee of future demand.
 
-## 5:40–6:30 — Access and validation
+## 5:00–6:30 — Live forecast in Odoo
 
-Show the addon access file and the Sales Reporting menu. State that the addon is installed in the local Odoo `test` database, and that the forecast wizard returned all three products from the sample history.
+Navigate to **Sales → Reporting → Demand Forecast**. Show the six-month window and next forecast month. In the default WMA view, point out selected forecast, selected MAE and MAPE, available stock, projected stock, and recommended replenishment.
 
-Show one database or UI confirmation only if it is already prepared; do not expose database passwords, service credentials, or configuration secrets.
+Open **Model comparison** and show MA, WMA, and SES values and error metrics. Change the method dropdown to MA, then SES, and explain that the selected forecast and gap update together. Open **Six-month history** to show the values used by the calculations. Click **Refresh Forecast** and show the live calculation completing again.
 
-## 6:30–7:20 — Repository and closing
+For the seeded sample under WMA, the forecast and replenishment values are:
 
-Show the GitHub repository and its main deliverables: addon, BPMN model, seed script, configuration example, and README.
+| Product | WMA forecast | Projected stock | Suggested gap |
+| --- | ---: | ---: | ---: |
+| Orange Juice 1L | 18.60 | 10 | 8.60 |
+| Apple Juice 1L | 20.80 | 8 | 12.80 |
+| Lemon Juice 1L | 12.10 | 8 | 4.10 |
 
-“The assignment delivers a working Odoo 17 forecasting addon, a two-participant BPMN collaboration, repeatable sample data, and a GitHub repository. The forecast is a planning aid based on historical sales; users should review the demand and WAPE before making replenishment decisions.”
+## 6:30–7:20 — Close
 
-End with the live forecast screen visible.
+Show the module source, the integrated BPMN, and the README setup instructions.
+
+“The repository contains the installable Odoo 17 add-on, a two-process BPMN collaboration with explicit request and response exchanges, and reproducible validation data. Sales and Inventory provide the source records; the planner remains responsible for the final replenishment decision.”
+
+End on the live forecast screen. The final recording should be 5–10 minutes and include voiceover.
+

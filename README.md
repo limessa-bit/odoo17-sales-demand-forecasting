@@ -1,123 +1,67 @@
-# Odoo 17 — Intelligent Sales & Demand Forecasting
+# Odoo 17 Intelligent Sales and Demand Forecasting
 
-**Industrial Engineering ERP Integration Project**
+An Odoo 17 Community add-on that compares product-demand forecasts from confirmed sales, reads inventory quantities, and gives planners a replenishment gap to review.
 
-## Project objective
+## Assignment deliverables
 
-Develop an Odoo 17 Community add-on that uses historical sales to forecast next-month product demand and supports inventory replenishment decisions.
+- `sales_prediction/` — Odoo add-on with forecast wizard, Sales Reporting menu, model comparison, backtesting, and inventory recommendation.
+- `bpmn/integrated_sales_forecasting.bpmn` — one BPMN 2.0 collaboration containing the Sales and Inventory operational process and its connected forecasting process. It includes a stock decision gateway and request/response message flows.
+- `assignment_demo_script.md` — a timed 7–8 minute voiceover and screen walkthrough for the required live demo video.
 
-The intended integration connects:
+## What the add-on does
 
-- **Sales:** confirmed sales orders and historical product quantities.
-- **Inventory:** current on-hand/forecast stock and replenishment information.
-- **Custom forecasting add-on:** demand forecasts, historical accuracy indicators, and stock-gap recommendations.
+The wizard reads positive product quantities on confirmed or completed sales orders for the selected company. It uses the six most recent completed calendar months, excludes the current incomplete month, and converts sales quantities to each product's default unit of measure.
 
-## Current implementation baseline
-
-The starter add-on is in `sales_prediction/`.
-
-- Reads positive quantities from confirmed/completed sales orders (`sale` / `done`).
-- Uses the six most recent completed calendar months, excluding the current incomplete month.
-- Converts order-line quantities to the product's default unit of measure.
-- Calculates a next-month Weighted Moving Average (WMA) from the latest three complete months:
+It shows three next-month forecasts:
 
 ```text
-Forecast = 0.20 × oldest month
-         + 0.30 × middle month
-         + 0.50 × latest month
+MA  = average of the latest three complete months
+WMA = 0.20 × oldest + 0.30 × middle + 0.50 × latest
+SES = exponential smoothing with alpha = 0.50
 ```
 
-- Calculates rolling one-month-ahead WAPE over the available history.
-- Displays results through **Sales → Reporting → Demand Forecast**.
+All methods are evaluated on the same rolling one-month-ahead backtest periods using MAE and MAPE. MAPE excludes zero actuals and displays `N/A` if every backtest actual is zero. The planner chooses the method used for the selected forecast.
 
-**Important scope note:** the imported baseline currently implements WMA and WAPE. Comparing Moving Average (MA), WMA, and Exponential Smoothing (ES), and reading actual stock quantities from Odoo Inventory, are planned enhancements. They must be implemented and tested before the final video claims them as completed.
-
-## Illustrative business scenario
-
-A small beverage manufacturer with synthetic demonstration products:
-
-- Orange Juice 1L
-- Apple Juice 1L
-- Lemon Juice 1L
-
-The seed script creates two demo customers and six monthly confirmed sales orders, each containing all three products. The quantities and prices are fictional test data, not real company information.
-
-## Repository structure
+The add-on also reads current available stock and projected stock from Odoo Inventory. It calculates:
 
 ```text
-odoo17-sales-demand-forecasting/
-├── README.md
-├── bpmn/
-│   └── integrated_sales_forecasting.bpmn
-├── docs/
-│   ├── phase-1-process-design.md
-│   └── starter-code-review.md
-├── sales_prediction/
-│   ├── __init__.py
-│   ├── __manifest__.py
-│   ├── models/
-│   ├── security/
-│   └── views/
-├── scripts/
-│   └── seed_sales_history.py
-├── assignment_demo_script.md
-├── odoo.conf.example
-└── .gitignore
+recommended replenishment = max(0, selected forecast − projected stock)
 ```
 
-## Phase 1 — Business Process Modeling
+This value is decision support. The module does not create purchase or manufacturing orders automatically.
 
-The BPMN 2.0 collaboration in `bpmn/integrated_sales_forecasting.bpmn` contains two connected pools:
+## Windows setup
 
-1. Main process: Sales and Inventory Operations.
-2. Supporting process: Demand Forecasting.
+1. Install Odoo 17 Community and PostgreSQL, then create a dedicated assignment database.
+2. Install the **Sales** and **Inventory** applications. The add-on declares both as dependencies.
+3. Copy the `sales_prediction` directory into `C:\odoo-custom-addons\sales_prediction`.
+4. Add `C:\odoo-custom-addons` to `addons_path` in the local Odoo configuration. Use `odoo.conf.example` as a template and set credentials locally; do not commit `odoo.conf`.
+5. Restart the Odoo server, update the Apps list, then install or upgrade **Sales Demand Forecast**.
+6. Open **Sales → Reporting → Demand Forecast**. Select a forecast method and use **Refresh Forecast** after changing the company or confirming new orders.
 
-The main process checks stock and follows either the delivery path or the forecast/replenishment path. The supporting process reads sales history and stock context, calculates and evaluates forecasts, then returns a recommendation. The BPMN is a target process design; its activities must be aligned with the final implemented behavior.
+The example configuration uses port `8070`; open the port configured on your machine.
 
-## Phase 2 — Odoo configuration
+## Seed data for the live demo
 
-1. Install Odoo 17 Community and PostgreSQL.
-2. Create the assignment database.
-3. Install the Sales and Inventory applications.
-4. Add the custom add-ons directory to Odoo's `addons_path`.
-5. Install the `sales_prediction` add-on from Apps.
-6. Create the synthetic products, customers, and historical sales orders.
+Run `scripts/seed_sales_history.py` from an Odoo shell in a dedicated, disposable assignment database. The script creates two synthetic customers, three stockable beverage products, and six monthly sales orders. It applies opening stock, confirms and delivers each historical order, and leaves a small closing balance so the forecast can show replenishment advice. It is idempotent after all six sample deliveries are complete; it refuses to continue after a partial run.
 
-See `odoo.conf.example` for a Windows configuration template. Keep real passwords in the local `odoo.conf`; do not commit credentials.
+Use the exact file path configured on your machine, for example:
 
-The example configuration uses port **8070** to allow a separate assignment instance. Use the port configured on your own machine when opening Odoo.
+```python
+exec(open(r'C:\odoo-custom-addons\scripts\seed_sales_history.py').read())
+```
 
-## Phase 3 — Custom Python module development
+The products, customers, prices, and quantities are fictional demonstration data. Do not run the seed script in a personal or production database.
 
-The next development tasks are:
+## Verify the demo results
 
-- Integrate Inventory data (for example, read stock quantities from Odoo's stock models).
-- Calculate stock gap and replenishment recommendation.
-- Add MA and ES methods alongside WMA.
-- Compare methods using a consistent backtesting period and suitable error metrics.
-- Present forecast, stock, selected method, and accuracy in the Odoo interface.
+With the seeded history, Orange Juice 1L has monthly quantities `10, 12, 14, 16, 18, 20`. Its WMA is:
 
-## Phase 4 — Integration and validation
+```text
+0.20 × 16 + 0.30 × 18 + 0.50 × 20 = 18.60 units
+```
 
-- Install the add-on in the assignment database.
-- Validate the forecast formula with a manually calculated example.
-- Validate the results against sample confirmed sales.
-- Check inventory quantities and replenishment recommendations after Inventory integration.
-- Record the required 5–10 minute demonstration.
+The three shared one-month-ahead backtest actuals for that product are `16, 18, 20`. WMA MAE is `3.40` units and MAPE is `19.0%`. The seed script leaves 10 units in stock, so the WMA replenishment gap is `8.60` units.
 
-## Final deliverables
+Record a 5–10 minute video using `assignment_demo_script.md`. It covers the BPMN collaboration, Sales and Inventory setup, the add-on code, the live forecast, and a numeric validation against the seeded history.
 
-1. GitHub repository containing the custom add-on, BPMN 2.0 file, and installation README.
-2. Video demonstration (5–10 minutes) covering BPMN, Odoo configuration, code, live execution, and validation.
-
-## Progress tracker
-
-- [x] Project topic and business scenario selected.
-- [x] Initial BPMN 2.0 collaboration created and refined.
-- [x] Starter Odoo add-on imported into this repository.
-- [x] Synthetic seed-data script added.
-- [ ] Create the Odoo assignment database and install Sales/Inventory.
-- [ ] Install and test the starter add-on locally.
-- [ ] Add actual Inventory integration and stock-gap logic.
-- [ ] Implement and compare MA, WMA, and ES.
-- [ ] Validate results and finalize the video demonstration.
