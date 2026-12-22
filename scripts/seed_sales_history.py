@@ -1,4 +1,4 @@
-"""Create six months of sample sales in a dedicated Odoo assignment database.
+"""Create six months of synthetic beverage sales in a dedicated Odoo assignment database.
 
 Run this file from an Odoo shell only after selecting the intended database:
     exec(open(r'C:\odoo-custom-addons\scripts\seed_sales_history.py').read())
@@ -34,9 +34,9 @@ for partner_name in ("MTIE Forecast Demo Customer A", "MTIE Forecast Demo Custom
     partners.append(partner)
 
 product_specs = (
-    ("MTIE Demo Aluminium Housing", 120.0, (10, 12, 14, 16, 18, 20)),
-    ("MTIE Demo Drive Belt", 45.0, (7, 8, 6, 9, 10, 11)),
-    ("MTIE Demo Mounting Kit", 18.0, (15, 14, 13, 12, 11, 10)),
+    ("MTIE Demo Orange Juice 1L", 150.0, (10, 12, 14, 16, 18, 20)),
+    ("MTIE Demo Apple Juice 1L", 130.0, (18, 16, 17, 19, 20, 22)),
+    ("MTIE Demo Lemon Juice 1L", 110.0, (8, 9, 10, 10, 12, 13)),
 )
 product_model = env["product.template"]
 products = []
