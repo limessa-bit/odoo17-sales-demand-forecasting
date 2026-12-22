@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mtie_replenishment_wizard_user,mtie.replenishment.wizard user,model_mtie_replenishment_wizard,base.group_user,1,1,1,1
+access_mtie_replenishment_line_user,mtie.replenishment.line user,model_mtie_replenishment_line,base.group_user,1,1,1,1
+

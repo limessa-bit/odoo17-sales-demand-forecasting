@@ -1,11 +1,11 @@
-# Odoo local configuration and runtime files
-odoo.conf
-*.log
-*.pid
 __pycache__/
 *.py[cod]
-
-# Local tooling
-.venv/
+*.log
+*.sqlite3
+odoo.conf
+*.mp4
+*.mov
+*.webm
 .idea/
 .vscode/
+

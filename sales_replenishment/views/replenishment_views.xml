@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mtie_replenishment_wizard_form" model="ir.ui.view">
+        <field name="name">mtie.replenishment.wizard.form</field>
+        <field name="model">mtie.replenishment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Sales and Inventory Replenishment Planner" create="false" delete="false">
+                <header>
+                    <button name="action_refresh" type="object" string="Recompute" class="oe_highlight" icon="fa-refresh"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Sales and Inventory Replenishment Planner</h1>
+                        <div class="text-muted">Use delivered sales history to estimate demand and review stock replenishment quantities.</div>
+                    </div>
+                    <group>
+                        <group string="Forecast Settings">
+                            <field name="company_id"/>
+                            <field name="forecast_method"/>
+                            <field name="history_months"/>
+                        </group>
+                        <group string="Inventory Policy">
+                            <field name="lead_time_days"/>
+                            <field name="review_period_days"/>
+                            <field name="period_start" readonly="1"/>
+                            <field name="period_end" readonly="1"/>
+                            <field name="forecast_month" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        Forecasts use confirmed orders with completed deliveries. Replenishment quantities are planner recommendations; this wizard does not create purchase or manufacturing orders.
+                    </div>
+                    <field name="line_ids" nolabel="1" readonly="1">
+                        <tree decoration-danger="suggested_qty &gt; 0" decoration-muted="forecast_qty == 0">
+                            <field name="product_id"/>
+                            <field name="forecast_method" string="Selected Model"/>
+                            <field name="forecast_qty" string="Next Month Demand" sum="Total Forecast"/>
+                            <field name="wape" string="WAPE %"/>
+                            <field name="mae" string="MAE"/>
+                            <field name="projected_stock" string="Projected Stock" sum="Total Stock"/>
+                            <field name="safety_stock" string="Safety Stock"/>
+                            <field name="target_stock" string="Target Stock" sum="Total Target"/>
+                            <field name="suggested_qty" string="Suggested Replenishment" sum="Total Replenishment"/>
+                        </tree>
+                        <form string="Product Replenishment Detail">
+                            <sheet>
+                                <group>
+                                    <field name="product_id"/>
+                                    <field name="forecast_method"/>
+                                    <field name="backtest_periods"/>
+                                </group>
+                                <notebook>
+                                    <page string="Six-Month Sales History">
+                                        <group>
+                                            <field name="month_6" string="M-6"/>
+                                            <field name="month_5" string="M-5"/>
+                                            <field name="month_4" string="M-4"/>
+                                            <field name="month_3" string="M-3"/>
+                                            <field name="month_2" string="M-2"/>
+                                            <field name="month_1" string="M-1"/>
+                                        </group>
+                                    </page>
+                                    <page string="Model Comparison">
+                                        <group>
+                                            <group string="Forecasts">
+                                                <field name="sma_forecast" string="SMA"/>
+                                                <field name="wma_forecast" string="WMA"/>
+                                                <field name="ses_forecast" string="SES"/>
+                                            </group>
+                                            <group string="Backtest WAPE">
+                                                <field name="sma_wape" string="SMA WAPE %"/>
+                                                <field name="wma_wape" string="WMA WAPE %"/>
+                                                <field name="ses_wape" string="SES WAPE %"/>
+                                            </group>
+                                        </group>
+                                        <group string="Selected Model Accuracy">
+                                            <field name="mae"/>
+                                            <field name="rmse"/>
+                                            <field name="wape"/>
+                                        </group>
+                                    </page>
+                                    <page string="Stock Decision">
+                                        <group>
+                                            <field name="average_daily_demand"/>
+                                            <field name="projected_stock"/>
+                                            <field name="safety_stock"/>
+                                            <field name="target_stock"/>
+                                            <field name="suggested_qty"/>
+                                        </group>
+                                    </page>
+                                </notebook>
+                            </sheet>
+                        </form>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_server_open_replenishment_planner" model="ir.actions.server">
+        <field name="name">Replenishment Planner</field>
+        <field name="model_id" ref="model_mtie_replenishment_wizard"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_wizard()</field>
+    </record>
+
+    <menuitem id="menu_mtie_replenishment_planner"
+              name="Replenishment Planner"
+              parent="sale.menu_sale_report"
+              action="action_server_open_replenishment_planner"
+              sequence="85"/>
+</odoo>
+

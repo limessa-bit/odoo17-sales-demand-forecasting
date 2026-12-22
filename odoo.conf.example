@@ -1,11 +1,9 @@
 [options]
-addons_path = C:\Program Files\Odoo 17.0.20261124\server\odoo\addons,C:\odoo-custom-addons
-admin_passwd = CHANGE_ME_LOCALLY
+; Copy to a private local file and set real values there. Never commit credentials.
+addons_path = /path/to/odoo/addons,/path/to/custom-addons
 db_host = localhost
 db_port = 5432
-db_user = CHANGE_ME_LOCALLY
-db_password = CHANGE_ME_LOCALLY
-http_port = 8070
-data_dir = C:\odoo-data
-logfile = C:\odoo-data\odoo.log
+db_user = odoo
+db_password = change-me-locally
+http_port = 8069
 
