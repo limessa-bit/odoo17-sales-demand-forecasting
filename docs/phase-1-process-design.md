@@ -1,55 +1,78 @@
-# Phase 1 — Initial BPMN Process Design
+# Phase 1 — BPMN 2.0 Process Design
 
 **Project:** Odoo 17 Intelligent Sales & Demand Forecasting  
-**Status:** Initial design proposal; BPMN 2.0 diagrams still need to be created and validated.
+**BPMN file:** `bpmn/integrated_sales_forecasting.bpmn`  
+**Status:** Initial integrated BPMN collaboration created; review and validation in a BPMN modeler remain part of Phase 1.
 
 ## Process A — Main operational process: Sales and Inventory
 
-1. Customer places an order.
+1. Customer order is received.
 2. Sales user creates a quotation in Odoo Sales.
 3. Quotation is confirmed as a sales order.
-4. Odoo Inventory checks available stock for the ordered products.
-5. **Gateway: Is available stock sufficient?**
-   - **Yes:** reserve/prepare the products, deliver the order, and record the completed transaction.
-   - **No:** communicate the product and quantity requirement to the forecasting/decision process; use the replenishment recommendation to support purchasing or replenishment planning.
-6. Complete the order workflow when delivery/replenishment permits.
+4. Odoo Inventory checks available stock.
+5. **Exclusive gateway: Is available stock sufficient?**
+   - **Yes:** reserve and prepare products, deliver the order, and record the transaction.
+   - **No:** send a forecast request to the supporting forecasting process.
+6. Receive the forecast and stock recommendation.
+7. Review the recommendation and plan replenishment.
+8. Complete the order when stock becomes available.
 
 ## Process B — Supporting decision process: Demand Forecasting
 
-1. Retrieve historical sales quantities from Odoo Sales.
-2. Retrieve current stock information from Odoo Inventory.
-3. Aggregate quantities by product and month.
-4. Calculate forecasts using Moving Average (MA), Weighted Moving Average (WMA), and Exponential Smoothing (ES).
-5. Evaluate forecast errors using MAE and MAPE on historical periods.
-6. Identify the best-performing method using the chosen validation procedure.
-7. Generate next-month demand forecasts.
-8. Compare predicted demand with current stock and calculate a replenishment recommendation.
-9. Return the forecast and recommendation to the operational process for planning.
+1. Receive a forecast request.
+2. Retrieve historical sales quantities from Odoo Sales.
+3. Retrieve current stock information from Odoo Inventory.
+4. Aggregate sales quantities by product and month.
+5. Calculate forecasts using Moving Average (MA), Weighted Moving Average (WMA), and Exponential Smoothing (ES).
+6. Evaluate model errors using MAE and MAPE.
+7. Select the best-performing forecasting method.
+8. Compare predicted demand with available stock.
+9. Prepare a replenishment recommendation.
+10. Return the forecast and recommendation to the operational process.
 
 ## Data exchanged between processes
 
 **From Process A to Process B**
-- Product identifier
-- Historical sales quantities / time series
-- Current stock quantity
-- Product and planning context
+- Product identifier and requested quantity
+- Planning context for the order
+- Reference to current stock information and sales history used by the forecasting process
 
 **From Process B to Process A**
 - Forecast period
 - Predicted demand by product
-- Forecasting method selected
+- Selected forecasting method
 - MAE and MAPE validation metrics
-- Stock gap / replenishment recommendation
+- Stock gap and replenishment recommendation
 
-## Modeling notes
+The BPMN collaboration represents these exchanges with two message flows: a forecast request and a forecast/replenishment response.
 
-- Model the two processes as BPMN 2.0 collaborations or clearly linked processes with message/data flows.
-- Include pools/lanes for Customer, Sales, Inventory/Warehouse, and Forecasting module/Planner as appropriate.
-- Use a BPMN exclusive gateway for the stock-sufficiency decision in Process A.
-- The return of forecasting results should be represented as an explicit message/data exchange.
-- Do not model forecasting output as an automatic purchase order unless that behavior is implemented and validated in Odoo. At this stage it is a decision-support recommendation.
-- The small beverage manufacturer and Orange Juice 1L, Apple Juice 1L, and Lemon Juice 1L are proposed illustrative examples, not real company data.
+## Gateway and decision logic
 
-## Next action
+The main operational process includes an exclusive gateway:
 
-Create and export valid BPMN 2.0 XML files for the operational process and forecasting process, then validate their connections and gateway logic.
+**Is available stock sufficient?**
+
+- Yes → proceed to reserve, prepare, and deliver.
+- No → request forecast and replenishment advice.
+
+The forecasting process supports planning; it does not automatically create a purchase order. Any purchase or replenishment action remains subject to review and later Odoo configuration.
+
+## Diagram contents
+
+The integrated BPMN 2.0 XML contains two participant pools and their internal sequence flows:
+- Main Process: Sales and Inventory Operations
+- Supporting Process: Demand Forecasting
+
+The file includes BPMN diagram interchange coordinates so compatible BPMN modelers can display the collaboration visually.
+
+## Validation checklist
+
+- [ ] Open `bpmn/integrated_sales_forecasting.bpmn` in a BPMN 2.0 modeler.
+- [ ] Confirm both participant pools and all sequence flows render.
+- [ ] Confirm the stock-sufficiency exclusive gateway and Yes/No branches.
+- [ ] Confirm both message flows connect the operational and forecasting processes.
+- [ ] Review task wording against the final Odoo configuration before recording the demonstration.
+
+## Business scenario
+
+The small beverage manufacturer and Orange Juice 1L, Apple Juice 1L, and Lemon Juice 1L are proposed illustrative examples, not real company data. Partners and historical transactions will be created during Phase 2.
