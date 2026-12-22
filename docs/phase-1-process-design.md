@@ -2,7 +2,7 @@
 
 **Project:** Odoo 17 Intelligent Sales & Demand Forecasting  
 **BPMN file:** `bpmn/integrated_sales_forecasting.bpmn`  
-**Status:** Initial integrated BPMN collaboration created; review and validation in a BPMN modeler remain part of Phase 1.
+**Status:** Refined integrated BPMN collaboration created in Just Flow It; final semantic review remains.
 
 ## Process A — Main operational process: Sales and Inventory
 
