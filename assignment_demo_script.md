@@ -1,46 +1,97 @@
-# 7–8 Minute Assignment Walkthrough
+# 10-Minute Assignment Walkthrough — Four Presenters
 
-Use this as a speaking guide while recording Odoo and the BPMN model. Start with the BPMN file open, then show the running Odoo database. Keep the recording between five and ten minutes.
+Use the four speaker roles below and replace them with your team members' names. Rehearse handoffs and keep the recording between 9 and 10 minutes. Show only the dedicated demo database; do not show credentials or claim results that are not visible in the recording.
 
-## 0:00–0:45 — State the goal
+## Presenter 1 — Business process and BPMN (0:00–2:30)
 
-“This project integrates Odoo 17 Sales and Inventory to help a planner respond to demand and stock shortages. The custom module reads completed sales deliveries, compares three demand forecasting methods, measures their historical error, and calculates a replenishment recommendation. The recommendation remains subject to planner review.”
+### 0:00–0:35 — Introduce the project
 
-## 0:45–2:15 — Explain the BPMN collaboration
+“Our project integrates Odoo 17 Sales and Inventory to help a planner respond to demand and stock shortages. The custom add-on compares three demand estimates, measures their past errors, and presents a stock replenishment recommendation for a person to review.”
 
-“The BPMN collaboration has two participants. The first is Sales and Order Fulfilment. A customer order is registered and confirmed, then Odoo Inventory is checked. The first exclusive gateway asks whether there is enough stock. If there is, the order is picked, packed, and delivered. If not, Sales sends a demand review request to the Inventory Replenishment Planning process.
+### 0:35–2:30 — Explain the BPMN collaboration
 
-“The second participant reads delivered sales history and current stock, calculates SMA, WMA, and SES forecasts, backtests them on shared target months, and calculates safety stock and the replenishment gap. A second gateway decides whether the gap is positive. The response crosses back to Sales in either case. A planner then approves replenishment or agrees on a backorder, substitute, or revised date. These message flows show how Sales and Inventory exchange the product, requested quantity, forecast, accuracy, and stock advice.”
+Show `bpmn/order_to_stock_replenishment.bpmn` at a readable zoom. Point to both participants, both gateways, and the cross-process message flows.
 
-## 2:15–3:00 — Show the Odoo integration
+“The Sales and Order Fulfilment process registers and confirms a customer order, checks stock, and asks whether there is enough stock to fulfil it. If yes, the order is picked, packed, and delivered. If not, Sales sends a demand-review request to Inventory Replenishment Planning.
 
-“Now I’m in Odoo 17 Community. The module depends on the standard Sales and Inventory apps. It appears under Sales, Reporting, Replenishment Planner. The screen reads confirmed sales orders with completed deliveries and uses Odoo’s product and stock records. I’ll recompute the report so it reflects the current database.”
+“Planning reads sales history and current inventory, calculates SMA, WMA, and SES forecasts, backtests them, and calculates target stock. The positive-gap gateway leads to one of two responses: replenishment advice or advice that no replenishment is needed. Sales then reviews the result and either arranges stock or offers a backorder, substitute, or revised date. The diagram shows one request flow and two alternative response flows; planner approval is manual.”
 
-Show the module menu, the filter settings, then the product summary list. Point to selected model, next-month demand, WAPE, projected stock, target stock, and suggested replenishment.
+Handoff: “Presenter 2 will show how the Odoo add-on implements the planning side.”
 
-## 3:00–4:15 — Show seed history and compare models
+## Presenter 2 — Odoo integration and implementation (2:30–5:00)
 
-“This demo uses three fictional stockable products, two fictional customers, and six delivered monthly sales orders. The seeded quantities are visible on each product detail. The module compares Simple Moving Average, Weighted Moving Average, and Simple Exponential Smoothing using the same three rolling one-month-ahead test periods. MAE is mean absolute error, RMSE penalizes larger errors more strongly, and WAPE expresses total absolute error relative to actual demand.”
+### 2:30–3:10 — Show the Odoo module setup
 
-Open one product row. Show **Six-Month Sales History**, then **Model Comparison**. Point to the three forecasts, their WAPE values, and the selected model’s MAE, RMSE, and WAPE.
+In VS Code, show `sales_replenishment/__manifest__.py`, then show the installed **Sales** and **Inventory** apps in Odoo if available.
 
-## 4:15–5:45 — Verify one result aloud
+“The add-on declares dependencies on Sales, Stock, and their integration. It adds the Replenishment Planner under Sales Reporting. Our example data is fictional and belongs in a dedicated demo database.”
 
-“For the Pump Cartridge, the six monthly quantities are 12, 14, 13, 17, 18, and 20 units. The WMA uses the latest three months with weights of 20, 30, and 50 percent. So the next-month estimate is 0.20 times 17, plus 0.30 times 18, plus 0.50 times 20, which equals 18.80 units.
+### 3:10–4:20 — Explain the data path
 
-“The same model is backtested on three targets: actual demand of 17, 18, and 20. Its absolute errors are 3.90, 2.80, and 3.30 units. That gives an MAE of about 3.33 and a WAPE of 10 divided by 55, or 18.2 percent. The row also shows RMSE, which is about 3.36 units.”
+Show `sales_replenishment/models/replenishment.py`.
 
-Show **Stock Decision**. “With 15 days of lead time, a 30-day review period, six projected units, and a 95 percent service factor, safety stock is about 3.35 units. The target stock is about 31.55, so the suggested replenishment is about 25.55 units. This is a recommendation for a person to review; the module does not automatically create a purchase order.”
+“The planner reads confirmed sales-order lines with positive delivered quantities, limits the analysis to completed calendar months, groups demand by the sales-order date, and converts quantities to the product’s default unit. It also reads projected stock. The current partial month is excluded.”
 
-## 5:45–6:30 — Close with the integration outcome
+### 4:20–5:00 — Explain the interface and safety boundary
 
-“The assignment connects Sales demand with Inventory stock, exposes the calculation in the Odoo interface, and documents the request and response in BPMN. The model comparison makes the forecast accuracy visible, while the stock decision gives the planner a quantity to review. I’ve shown the process, source data, calculations, and result in the live Odoo screen.”
+Show `sales_replenishment/views/replenishment_views.xml` and `sales_replenishment/forecasting.py`.
+
+“The interface exposes the method choice, history window, forecast comparison, backtest metrics, and stock recommendation. The suggested quantity is advisory: this module does not automatically create purchase or manufacturing orders.”
+
+Handoff: “Presenter 3 will run the planner and explain a live product result.”
+
+## Presenter 3 — Seeded data and live forecast (5:00–7:30)
+
+### 5:00–5:40 — Show the demonstration data
+
+In Odoo, show the three fictional products and their six monthly confirmed orders with completed deliveries. Open the planner and show the history-month and model settings.
+
+“This repeatable example contains three stockable products, two fictional customers, and six months of delivered quantities. The planner uses the same rolling one-month-ahead periods to compare all three methods.”
+
+### 5:40–6:20 — Recompute and show the results
+
+Click **Recompute**. Show all product rows, then open Pump Cartridge’s **Six-Month Sales History** and **Model Comparison**.
+
+“The planner displays the selected model’s next-month forecast, MAE, RMSE, and WAPE. The detail view also lets us compare all three forecasts and their WAPE values.”
+
+### 6:20–7:30 — Check the forecast arithmetic
+
+Use the values visible in the current Odoo screen. If they match the seeded example, say:
+
+“For Pump Cartridge, the six monthly quantities are 12, 14, 13, 17, 18, and 20. WMA uses the latest three: 20 percent of 17, plus 30 percent of 18, plus 50 percent of 20, which gives 18.80 units. Its three backtest actuals are 17, 18, and 20; the total absolute error is 10, so WAPE is 10 divided by 55, or about 18.2 percent.”
+
+If the live database shows different values, explain those values instead of reading the example.
+
+Handoff: “Presenter 4 will explain the stock recommendation, validation, and limitations.”
+
+## Presenter 4 — Stock decision, validation, and conclusion (7:30–10:00)
+
+### 7:30–8:20 — Explain the replenishment recommendation
+
+Show Pump Cartridge’s **Stock Decision** page and point to projected stock, safety stock, target stock, and suggested replenishment.
+
+“The planner combines the selected forecast, lead time, review period, and demand variability to estimate safety stock and target stock. In the seeded example, 15 days of lead time, a 30-day review period, and 6 projected units produce a suggested replenishment of about 25.55 units. This remains a planner-reviewed recommendation, not an automatically created order.”
+
+### 8:20–9:15 — Show checks that were actually run
+
+At the repository root, run and show the real output:
+
+```powershell
+python -B -m unittest discover -s tests -v
+python -B scripts/validate_bpmn.py
+```
+
+“The nine framework-independent tests cover forecast and backtest calculations, seeded product values, and replenishment arithmetic. The BPMN checker verifies XML parsing and selected structural references. It is not a BPMN 2.0 schema validator, and it does not replace opening the diagram in a BPMN editor. These checks also do not replace demonstrating the Odoo add-on running live.”
+
+### 9:15–10:00 — State limitations and close
+
+“This is a small planning example, not a production forecasting guarantee. It uses six months of history and three rolling test periods; it does not model seasonality, supplier variability, or returns. The planner keeps the recommendation visible for human review. Together, we have shown the BPMN process, the Sales and Inventory integration, the forecast, and the replenishment decision.”
 
 ## Recording checklist
 
-- Show the BPMN model, both participants, both gateways, and both message-flow directions.
-- Show the Sales Reporting menu and the Replenishment Planner inside Odoo.
-- Show six monthly demand values, all three model forecasts, and the accuracy metrics.
-- Show the stock decision and explain that the replenishment quantity is a human-reviewed recommendation.
-- Use the demo database only; keep credentials and private account details off screen.
-
+- Give each team member a speaking role and rehearse the handoffs.
+- Show both BPMN participants, the decision gateways, and all three message flows.
+- Show the actual Odoo 17 planner, the seed records, and a freshly recomputed result.
+- Keep the live forecast visible during the numeric explanation; use the example numbers only if they match.
+- Show real test and validator output. Do not fabricate screenshots, database results, or successful checks.
+- Keep account details and credentials off screen.

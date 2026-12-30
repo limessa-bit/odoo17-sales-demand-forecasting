@@ -28,7 +28,7 @@
                         </group>
                     </group>
                     <div class="alert alert-info" role="alert">
-                        Forecasts use confirmed orders with completed deliveries. Replenishment quantities are planner recommendations; this wizard does not create purchase or manufacturing orders.
+                        Forecasts use confirmed sales-order lines with positive delivered quantities, grouped by order month. Replenishment quantities are planner recommendations; this wizard does not create purchase or manufacturing orders.
                     </div>
                     <field name="line_ids" nolabel="1" readonly="1">
                         <tree decoration-danger="suggested_qty &gt; 0" decoration-muted="forecast_qty == 0">

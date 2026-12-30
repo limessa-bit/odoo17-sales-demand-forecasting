@@ -23,5 +23,5 @@
 - **Request:** product, requested quantity, and planning period.
 - **Response:** forecast method and quantity, model accuracy, projected stock, target stock, safety stock, and suggested replenishment.
 
-Sequence flows remain inside their own BPMN process. The collaboration has two cross-process message flows and explicit stock and replenishment decisions. Planner approval is manual; the add-on does not automatically place a purchase or manufacturing order.
+Sequence flows remain inside their own BPMN process. The collaboration has three concrete message flows: one request and two alternative responses (replenishment required or not required). The BPMN names the two message types and shows explicit stock and replenishment decisions. Planner approval is manual; the add-on does not automatically place a purchase or manufacturing order.
 

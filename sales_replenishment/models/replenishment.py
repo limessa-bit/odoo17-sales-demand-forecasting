@@ -2,61 +2,18 @@
 """Sales-history forecasts and inventory replenishment advice."""
 
 from datetime import datetime, time
-from math import sqrt
-from statistics import pstdev
 
 from dateutil.relativedelta import relativedelta
 
 from odoo import Command, api, fields, models
+from odoo.exceptions import ValidationError
 
-
-FORECAST_METHODS = ("sma", "wma", "ses")
-WMA_WEIGHTS = (0.20, 0.30, 0.50)
-SES_ALPHA = 0.40
-SERVICE_LEVEL_Z = 1.65
-
-
-def _forecast(series, method):
-    """Return a one-period-ahead forecast from a chronological demand series."""
-    if not series:
-        return 0.0
-    if method == "sma":
-        window = series[-3:]
-        return sum(window) / len(window)
-    if method == "wma":
-        window = series[-3:]
-        weights = WMA_WEIGHTS[-len(window):]
-        denominator = sum(weights)
-        return sum(value * weight for value, weight in zip(window, weights)) / denominator
-    if method == "ses":
-        smoothed = series[0]
-        for actual in series[1:]:
-            smoothed = SES_ALPHA * actual + (1 - SES_ALPHA) * smoothed
-        return smoothed
-    raise ValueError("Unknown forecast method: %s" % method)
-
-
-def _backtest(series, method):
-    """Score rolling one-month-ahead forecasts on the same target periods."""
-    errors = []
-    squared_errors = []
-    actuals = []
-    for target_index in range(3, len(series)):
-        actual = series[target_index]
-        predicted = _forecast(series[:target_index], method)
-        error = abs(predicted - actual)
-        actuals.append(actual)
-        errors.append(error)
-        squared_errors.append((predicted - actual) ** 2)
-    if not actuals:
-        return {"mae": 0.0, "rmse": 0.0, "wape": 0.0, "periods": 0}
-    denominator = sum(abs(value) for value in actuals)
-    return {
-        "mae": sum(errors) / len(errors),
-        "rmse": sqrt(sum(squared_errors) / len(squared_errors)),
-        "wape": (100.0 * sum(errors) / denominator) if denominator else 0.0,
-        "periods": len(actuals),
-    }
+from ..forecasting import (
+    FORECAST_METHODS,
+    backtest_demand as _backtest,
+    calculate_stock_recommendation,
+    forecast_demand as _forecast,
+)
 
 
 class ReplenishmentPlannerWizard(models.TransientModel):
@@ -82,6 +39,14 @@ class ReplenishmentPlannerWizard(models.TransientModel):
     period_end = fields.Date(compute="_compute_periods")
     forecast_month = fields.Date(compute="_compute_periods")
     line_ids = fields.One2many("mtie.replenishment.line", "wizard_id")
+
+    @api.constrains("history_months", "lead_time_days", "review_period_days")
+    def _check_planning_inputs(self):
+        for wizard in self:
+            if not 3 <= wizard.history_months <= 24:
+                raise ValidationError("History must be between 3 and 24 complete months.")
+            if wizard.lead_time_days < 0 or wizard.review_period_days < 0:
+                raise ValidationError("Lead time and review period cannot be negative.")
 
     @api.depends("history_months")
     def _compute_periods(self):
@@ -139,8 +104,10 @@ class ReplenishmentPlannerWizard(models.TransientModel):
 
     def _refresh_lines(self):
         for wizard in self:
-            if wizard.history_months < 3:
-                raise ValueError("Choose a history window of at least three months.")
+            if not 3 <= wizard.history_months <= 24:
+                raise ValidationError("History must be between 3 and 24 complete months.")
+            if wizard.lead_time_days < 0 or wizard.review_period_days < 0:
+                raise ValidationError("Lead time and review period cannot be negative.")
             _first_month, _count, product_series = wizard._monthly_sales()
             commands = [Command.clear()]
             for product, series in product_series:
@@ -157,15 +124,12 @@ class ReplenishmentPlannerWizard(models.TransientModel):
                 stock_product = product.with_company(wizard.company_id)
                 projected_stock = stock_product.virtual_available
                 average_daily = sum(series) / max(1, wizard.history_months * 30.0)
-                sigma = pstdev(series) if len(series) > 1 else 0.0
-                safety_stock = SERVICE_LEVEL_Z * sigma * sqrt(
-                    max(0.0, wizard.lead_time_days) / 30.0
-                )
-                target_stock = (
-                    forecast_qty
-                    * (wizard.lead_time_days + wizard.review_period_days)
-                    / 30.0
-                    + safety_stock
+                stock_recommendation = calculate_stock_recommendation(
+                    forecast_qty,
+                    series,
+                    wizard.lead_time_days,
+                    wizard.review_period_days,
+                    projected_stock,
                 )
                 commands.append(
                     Command.create(
@@ -191,9 +155,9 @@ class ReplenishmentPlannerWizard(models.TransientModel):
                             "backtest_periods": selected_score["periods"],
                             "average_daily_demand": average_daily,
                             "projected_stock": projected_stock,
-                            "safety_stock": safety_stock,
-                            "target_stock": target_stock,
-                            "suggested_qty": max(0.0, target_stock - projected_stock),
+                            "safety_stock": stock_recommendation["safety_stock"],
+                            "target_stock": stock_recommendation["target_stock"],
+                            "suggested_qty": stock_recommendation["suggested_qty"],
                         }
                     )
                 )

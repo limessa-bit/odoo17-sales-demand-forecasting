@@ -1,7 +1,7 @@
-"""Seed six monthly Sales orders and completed deliveries for the demo database.
+r"""Seed six monthly Sales orders and completed deliveries for the demo database.
 
 Run from an Odoo shell in the dedicated assignment database:
-    exec(open("C:/path/to/goumari odoo/scripts/seed_replenishment_history.py").read())
+    exec(open(r"C:/path/to/odoo17-sales-demand-forecasting/scripts/seed_replenishment_history.py", encoding="utf-8").read())
 """
 
 from datetime import datetime, time
