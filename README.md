@@ -2,6 +2,10 @@
 
 This project connects Odoo Sales and Inventory to help a planner decide what stock to replenish. It reads confirmed `sale.order` lines with a positive delivered quantity, groups those quantities by sales-order month, compares three demand estimates, backtests each method, and shows a suggested replenishment quantity in Odoo.
 
+## Ownership and AI assistance
+
+Repository maintainer: [limessa-bit](https://github.com/limessa-bit). AI assistance was used during development and documentation; the repository's commit co-author records are retained. The team should verify the work and follow the course's disclosure requirements before submission.
+
 ## Assignment deliverables
 
 - `bpmn/order_to_stock_replenishment.bpmn` — a BPMN 2.0 collaboration with Sales and Inventory Planning processes, stock decisions, and request/response message flows.
