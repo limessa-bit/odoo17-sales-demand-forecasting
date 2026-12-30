@@ -1,76 +1,148 @@
-# MTIE Odoo 17 Sales and Inventory Replenishment Planner
+# MTIE Odoo 17 Sales & Inventory Replenishment Planner
 
-This project connects Odoo Sales and Inventory to help a planner decide what stock to replenish. It reads confirmed `sale.order` lines with a positive delivered quantity, groups those quantities by sales-order month, compares three demand estimates, backtests each method, and shows a suggested replenishment quantity in Odoo.
+An Odoo 17 Community add-on that combines sales history, demand forecasting, and inventory information to support stock-replenishment decisions.
 
-## Project Information
+The planner analyses delivered quantities from confirmed sales orders, compares three forecasting methods, evaluates their historical accuracy, and calculates a suggested replenishment quantity for planner review.
 
-Repository maintainer: [limessa-bit](https://github.com/limessa-bit).
+## Project overview
 
-This project was developed as part of an academic assignment focused on integrating Odoo Sales and Inventory with demand forecasting and stock replenishment.
+**Objective:** support inventory planning by connecting Odoo Sales data with demand estimates and projected stock.
 
-## Assignment deliverables
+**Platform:** Odoo 17 Community  
+**Applications:** Sales and Inventory  
+**Custom module:** `sales_replenishment`  
+**Process model:** BPMN 2.0
 
-- `bpmn/order_to_stock_replenishment.bpmn` — a BPMN 2.0 collaboration with Sales and Inventory Planning processes, stock decisions, and request/response message flows.
-- `sales_replenishment/` — an Odoo 17 Community add-on that depends on Sales and Inventory and exposes the planner in the Sales Reporting menu.
-- `scripts/seed_replenishment_history.py` — a repeatable setup script for three products, two customers, and six monthly confirmed orders with completed deliveries.
-- `tests/` and `scripts/validate_bpmn.py` — framework-independent forecast checks and BPMN XML/structure checks.
-- `assignment_demo_script.md` — a timed 10-minute, four-presenter walkthrough.
+### Main capabilities
 
-## What the module calculates
+- Extracts positive delivered quantities from confirmed sales-order lines.
+- Groups demand by sales-order month and converts quantities to the product's default unit of measure.
+- Compares Simple Moving Average (SMA), Weighted Moving Average (WMA), and Simple Exponential Smoothing (SES).
+- Backtests the forecasting methods using rolling one-month-ahead targets.
+- Reports forecast accuracy using MAE, RMSE, and WAPE.
+- Calculates safety stock, target stock, and a suggested replenishment quantity.
+- Displays the results in an Odoo planner interface.
+- Leaves the final replenishment decision to the user; it does not automatically create purchase or manufacturing orders.
 
-The planner sums positive `qty_delivered` values from confirmed sale-order lines in the six most recently completed order months. It converts every quantity to the product's default unit, excludes the current partial month, and compares:
+## Process overview
+
+1. **Sales data:** retrieve confirmed sales-order lines with positive delivered quantities.
+2. **Demand preparation:** aggregate delivered quantities by sales-order month over the six most recently completed months.
+3. **Forecasting:** calculate SMA, WMA, and SES demand estimates.
+4. **Evaluation:** compare each method against the same rolling one-month-ahead targets using MAE, RMSE, and WAPE.
+5. **Inventory planning:** calculate safety stock and target stock, then compare the target with projected stock.
+6. **Planner review:** display the suggested replenishment quantity in Odoo for a human decision.
+
+## Forecasting and replenishment logic
+
+The planner uses the following methods:
 
 ```text
 SMA = mean of the latest three complete months
 WMA = 20% oldest + 30% middle + 50% latest
-SES = exponential smoothing with alpha 0.40
+SES = exponential smoothing with alpha = 0.40
 ```
 
-Each method is tested on the same rolling one-month-ahead targets. The UI shows MAE, RMSE, and WAPE. The planner selects a method, then calculates:
+The interface reports three evaluation metrics:
+
+- **MAE:** Mean Absolute Error.
+- **RMSE:** Root Mean Squared Error.
+- **WAPE:** Weighted Absolute Percentage Error.
+
+The replenishment policy is:
 
 ```text
-safety stock = 1.65 × standard deviation of monthly demand × sqrt(lead time / 30)
-target stock = selected monthly forecast × (lead time + review period) / 30 + safety stock
+safety stock = 1.65 × standard deviation of monthly demand
+               × sqrt(lead time / 30)
+
+target stock = selected monthly forecast
+               × (lead time + review period) / 30
+               + safety stock
+
 suggested replenishment = max(0, target stock − projected stock)
 ```
 
-The selected model is user-controlled; WMA is the default, and the planner does not automatically choose the lowest-error method. The suggested quantity is for planner review. The module does not create purchase or manufacturing orders.
+WMA is the default method, but the forecasting method is user-selectable. The module does not automatically select the method with the lowest backtest error.
 
-### Assumptions and limits
+## Repository contents
 
-- Demand is bucketed by `sale.order.date_order`, not by the stock transfer completion date. A partially delivered line contributes its delivered quantity to its order month.
-- SMA and WMA use the latest three months. SES uses alpha `0.40`, initialized from the first observation. Backtesting uses the same rolling one-month-ahead target months for all methods.
-- Safety stock uses a fixed `1.65` service factor and population standard deviation over the selected monthly window. This is a simple planning heuristic; it does not model seasonality, supplier variability, correlated demand, or a calibrated service-level distribution.
-- Returns and credit notes are not netted against delivered quantities. Short histories and changing demand patterns can make the forecast less reliable.
+| Path | Description |
+| --- | --- |
+| `sales_replenishment/` | Odoo 17 Community add-on, including models, views, security rules, and module metadata. |
+| `bpmn/order_to_stock_replenishment.bpmn` | BPMN collaboration describing Sales and Inventory Planning processes, decisions, and message flows. |
+| `scripts/seed_replenishment_history.py` | Script to create fictional demonstration products, customers, and sales history. |
+| `scripts/validate_bpmn.py` | XML and structural checks for the BPMN file. |
+| `tests/` | Framework-independent tests for forecasting and replenishment calculations. |
+| `assignment_demo_script.md` | Suggested 10-minute walkthrough for four presenters. |
+| `odoo.conf.example` | Example local Odoo configuration. |
 
-## Install on Odoo 17 Community
+## Installation
 
-1. Install PostgreSQL, Odoo 17 Community, and the Sales and Inventory applications.
-2. Copy the `sales_replenishment` directory into an Odoo add-ons path.
-3. Add that directory to `addons_path` and restart Odoo. Use `odoo.conf.example` as a local template; keep real credentials in a local configuration file.
-4. Update the Apps list and install **MTIE Sales and Inventory Replenishment Planner**.
-5. Open **Sales → Reporting → Replenishment Planner**.
-6. In an Odoo shell connected to a dedicated demo database, run `exec(open(r"C:/path/to/odoo17-sales-demand-forecasting/scripts/seed_replenishment_history.py", encoding="utf-8").read())`, then click **Recompute** in the planner.
+### Requirements
 
-The repository records a local run in the dedicated database `mtie_replenishment_demo_20261222` on `http://localhost:8070`. This review did not independently open or rerun that database, so the values below are repository-recorded results rather than results reproduced in this review.
+- Odoo 17 Community
+- PostgreSQL
+- Odoo Sales application
+- Odoo Inventory application
+- Python environment compatible with the Odoo 17 installation
 
-An earlier session separately reported an Odoo 17 Community run (build `17.0.20261124`) of the earlier forecast-only add-on in isolated database `assignment_validation`: AX-17 forecast 2.50 Units / MAE 0.83; CX-200 6.17 / 1.00; VX-45 3.17 / 0.92. Those results were not independently reproduced here and belong to the earlier add-on/data set; they do not validate this rebuilt replenishment planner.
+### Install the add-on
 
-The demo data is fictional. Do not run the seed script against a production database.
+1. Install and configure PostgreSQL and Odoo 17 Community.
+2. Copy the `sales_replenishment` directory into an Odoo add-ons directory.
+3. Add that directory to the Odoo `addons_path` configuration.
+4. Restart the Odoo server.
+5. Open the Apps menu and update the Apps list.
+6. Search for **MTIE Sales and Inventory Replenishment Planner** and install it.
+7. Open **Sales → Reporting → Replenishment Planner**.
 
-## Seeded example
+Use `odoo.conf.example` as a local configuration reference. Keep database passwords and other credentials in a private local configuration file; do not commit them to the repository.
 
-The script creates six monthly confirmed and delivered orders from two synthetic customers. Each order contains all three demo products, so each product has six positive monthly sales quantities.
+### Load demonstration data
 
-| Product | Six monthly quantities | Closing stock | WMA forecast | WMA WAPE |
+The seed script creates fictional data for three products, two customers, and six monthly confirmed orders with completed deliveries.
+
+Run it from an Odoo shell connected to a dedicated demonstration database:
+
+```python
+exec(open(
+    r"C:/path/to/odoo17-sales-demand-forecasting/scripts/seed_replenishment_history.py",
+    encoding="utf-8"
+).read())
+```
+
+Then open the Replenishment Planner and select **Recompute**.
+
+**Important:** the seed script creates demonstration records. Do not run it against a production database.
+
+## Demonstration dataset
+
+The example dataset contains six monthly delivered quantities for each product:
+
+| Product | Monthly quantities | Closing stock | WMA forecast | WMA WAPE |
 | --- | --- | ---: | ---: | ---: |
 | Pump Cartridge | 12, 14, 13, 17, 18, 20 | 6 | 18.80 | 18.2% |
 | Filter Pack | 20, 18, 22, 19, 23, 25 | 10 | 23.20 | 12.1% |
 | Valve Kit | 6, 8, 10, 9, 12, 14 | 4 | 12.40 | 18.9% |
 
-For Pump Cartridge, the WMA is `0.20 × 17 + 0.30 × 18 + 0.50 × 20 = 18.80`. The three backtest targets are 17, 18, and 20; their WMA absolute errors total 10, so WAPE is `10 / 55 × 100 = 18.2%`. With a 15-day lead time and 30-day review period, target stock is about 31.55 units and suggested replenishment is about 25.55 units after 6 units of projected stock.
+For Pump Cartridge:
 
-## Checks and demo recording
+```text
+WMA = (0.20 × 17) + (0.30 × 18) + (0.50 × 20)
+    = 18.80
+```
+
+The three WMA backtest targets are 17, 18, and 20. Their absolute errors total 10, giving:
+
+```text
+WAPE = (10 / 55) × 100 = 18.2%
+```
+
+With a 15-day lead time and a 30-day review period, the recorded example gives a target stock of approximately 31.55 units. After subtracting 6 units of projected stock, the suggested replenishment is approximately 25.55 units.
+
+These values describe the seeded example and depend on the demonstration database and its configuration.
+
+## Validation
 
 Run the checks that do not require an Odoo server from the repository root:
 
@@ -79,6 +151,27 @@ python -B -m unittest discover -s tests -v
 python -B scripts/validate_bpmn.py
 ```
 
-The tests cover the pure forecast and replenishment-policy calculations, values derived from the seed data, and BPMN XML/structural references. They do not prove that the add-on installs or runs in Odoo. The BPMN check is not a BPMN 2.0 schema validator and does not replace opening the file in a BPMN editor.
+The tests cover the pure forecasting and replenishment-policy calculations, example values derived from the seed data, and BPMN XML/structural references.
 
-Record a 5–10 minute video with voiceover. `assignment_demo_script.md` covers the BPMN, the Odoo module, the seeded history, the model comparison, and a numeric check. Keep the demo database and synthetic records visible, and keep account details off screen.
+**Validation limits:**
+
+- The framework-independent tests do not prove that the add-on installs or runs correctly in Odoo.
+- The BPMN script checks XML structure and selected references; it is not a formal BPMN 2.0 schema validator.
+- Open `bpmn/order_to_stock_replenishment.bpmn` in a BPMN-compliant editor to inspect the rendered process and validate the diagram.
+
+## Assumptions and limitations
+
+- Demand is grouped by `sale.order.date_order`, not by stock-transfer completion date. A partially delivered line contributes its delivered quantity to its sales-order month.
+- The analysis uses the six most recently completed order months and excludes the current partial month.
+- SMA and WMA use the latest three months. SES uses alpha `0.40` and is initialized from the first observation.
+- All forecasting methods are evaluated against the same rolling one-month-ahead target months.
+- Safety stock uses a fixed factor of `1.65` and population standard deviation over the selected monthly demand window. This is a planning heuristic, not a calibrated service-level model.
+- The current approach does not explicitly model seasonality, supplier lead-time variability, correlated demand, returns, or credit notes.
+- Short histories or changing demand patterns may reduce forecast reliability.
+- The suggested replenishment quantity is advisory. Purchase and manufacturing orders are not created automatically.
+
+## Presentation
+
+The `assignment_demo_script.md` provides a suggested 10-minute, four-presenter walkthrough covering the BPMN process, Odoo add-on, demonstration data, forecast comparison, and a numerical replenishment example.
+
+Before recording, verify the module in the demonstration database, use the values displayed by the live Odoo instance, and keep credentials and other private account information off screen.
