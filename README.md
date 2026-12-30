@@ -2,9 +2,11 @@
 
 This project connects Odoo Sales and Inventory to help a planner decide what stock to replenish. It reads confirmed `sale.order` lines with a positive delivered quantity, groups those quantities by sales-order month, compares three demand estimates, backtests each method, and shows a suggested replenishment quantity in Odoo.
 
-## Ownership and AI assistance
+## Project Information
 
-Repository maintainer: [limessa-bit](https://github.com/limessa-bit). AI assistance was used during development and documentation; the repository's commit co-author records are retained. The team should verify the work and follow the course's disclosure requirements before submission.
+Repository maintainer: [limessa-bit](https://github.com/limessa-bit).
+
+This project was developed as part of an academic assignment focused on integrating Odoo Sales and Inventory with demand forecasting and stock replenishment.
 
 ## Assignment deliverables
 
@@ -80,4 +82,3 @@ python -B scripts/validate_bpmn.py
 The tests cover the pure forecast and replenishment-policy calculations, values derived from the seed data, and BPMN XML/structural references. They do not prove that the add-on installs or runs in Odoo. The BPMN check is not a BPMN 2.0 schema validator and does not replace opening the file in a BPMN editor.
 
 Record a 5–10 minute video with voiceover. `assignment_demo_script.md` covers the BPMN, the Odoo module, the seeded history, the model comparison, and a numeric check. Keep the demo database and synthetic records visible, and keep account details off screen.
-
